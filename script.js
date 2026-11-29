@@ -16,8 +16,10 @@ let loaderStarted = false;
 let audioPlaybackFailed = false;
 
 function startSongAtIntro() {
-  if (!siteSong || siteSong.readyState < 1 || !Number.isFinite(siteSong.duration) || siteSong.duration <= songStartTime) return false;
-  siteSong.currentTime = songStartTime;
+  if (!siteSong) return false;
+  if (siteSong.readyState >= 1 && Number.isFinite(siteSong.duration)) {
+    siteSong.currentTime = siteSong.duration > songStartTime ? songStartTime : 0;
+  }
   siteSong.volume = 1;
   const playRequest = siteSong.play();
   if (playRequest && typeof playRequest.then === 'function') {
@@ -28,7 +30,7 @@ function startSongAtIntro() {
 
 if (siteSong) {
   siteSong.addEventListener('ended', () => {
-    siteSong.currentTime = songStartTime;
+    siteSong.currentTime = siteSong.duration > songStartTime ? songStartTime : 0;
     const restartRequest = siteSong.play();
     if (restartRequest && typeof restartRequest.catch === 'function') {
       restartRequest.catch(() => { audioPlaybackFailed = true; });
@@ -52,10 +54,10 @@ if (preloader) {
     if (loaderStatus) loaderStatus.textContent = 'Song unavailable — loading still works.';
   };
 
-  setStartReady(); // Media is optional; never block entry on audio.
   if (siteSong) {
     siteSong.addEventListener('loadedmetadata', setStartReady, { once: true });
     siteSong.addEventListener('error', setAudioUnavailable, { once: true });
+    siteSong.querySelector('source')?.addEventListener('error', setAudioUnavailable, { once: true });
     if (siteSong.readyState >= 1 && Number.isFinite(siteSong.duration)) setStartReady();
     else siteSong.load();
   } else {
@@ -71,7 +73,7 @@ if (preloader) {
     if (loaderBottomStatus) loaderBottomStatus.textContent = 'Loading ideas into motion  ✳';
 
     // The click both grants audio permission and starts the visual loading sequence.
-    try { if (!startSongAtIntro()) audioPlaybackFailed = true; } catch (_) { audioPlaybackFailed = true; }
+    if (!startSongAtIntro()) audioPlaybackFailed = true;
     const loaderStart = performance.now();
     let displayedProgress = 0;
     let loaderFinished = false;
