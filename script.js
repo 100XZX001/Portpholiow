@@ -52,6 +52,7 @@ if (preloader) {
     if (loaderStatus) loaderStatus.textContent = 'Song unavailable — loading still works.';
   };
 
+  setStartReady(); // Media is optional; never block entry on audio.
   if (siteSong) {
     siteSong.addEventListener('loadedmetadata', setStartReady, { once: true });
     siteSong.addEventListener('error', setAudioUnavailable, { once: true });
@@ -70,7 +71,7 @@ if (preloader) {
     if (loaderBottomStatus) loaderBottomStatus.textContent = 'Loading ideas into motion  ✳';
 
     // The click both grants audio permission and starts the visual loading sequence.
-    if (!startSongAtIntro()) audioPlaybackFailed = true;
+    try { if (!startSongAtIntro()) audioPlaybackFailed = true; } catch (_) { audioPlaybackFailed = true; }
     const loaderStart = performance.now();
     let displayedProgress = 0;
     let loaderFinished = false;
