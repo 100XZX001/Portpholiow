@@ -20,10 +20,22 @@ function startSongAtIntro() {
   if (siteSong.readyState >= 1 && Number.isFinite(siteSong.duration)) {
     siteSong.currentTime = siteSong.duration > songStartTime ? songStartTime : 0;
   }
+  siteSong.muted = false;
   siteSong.volume = 1;
   const playRequest = siteSong.play();
   if (playRequest && typeof playRequest.then === 'function') {
-    playRequest.catch(() => { audioPlaybackFailed = true; });
+    playRequest.catch(() => {
+      audioPlaybackFailed = true;
+      const retry = document.createElement('button');
+      retry.textContent = 'Play music';
+      retry.className = 'preloader__start';
+      retry.style.cssText = 'position:fixed;bottom:16px;right:16px;z-index:101;min-width:0;margin:0';
+      document.body.appendChild(retry);
+      retry.addEventListener('click', () => {
+        siteSong.muted = false;
+        siteSong.play().then(() => { audioPlaybackFailed = false; retry.remove(); }).catch(() => { retry.textContent = 'Retry music'; });
+      });
+    });
   }
   return true;
 }
